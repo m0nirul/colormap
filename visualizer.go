@@ -1,35 +1,34 @@
-package main
+package colormap
 
 import (
     "image"
     "image/color"
+    "image/draw"
     "image/png"
     "os"
 )
 
-// VisualizePalette creates an image image from a slice of hex color codes
-func VisualizePalette(hexCodes []string, width int, height int) (*image.RGBA, error) {
-    img := image.NewRGBA(image.Rect(0, 0, width*len(hexCodes), height))
-    for i, hex := range hexCodes {
-        c, err := hexToColor(hex)
+// GeneratePaletteImage creates an image representation of the color palette
+func GeneratePaletteImage(palette []string, size int) image.Image {
+    l := len(palette)
+    width := size * l
+    height := size
+    img := image.NewRGBA(image.Rect(0, 0, width, height))
+
+    for i, hex := range palette {
+        rgb, err := hexToRGBA(hex)
         if err != nil {
-            return nil, err
+            rgb = color.RGBA{200, 200, 200, 255} // fallback color
         }
-        for x := i * width; x < (i+1)*width; x++ {
-            for y := 0; y < height; y++ {
-                img.Set(x, y, c)
-            }
-        }
+        rect := image.Rect(i*size, 0, (i+1)*size, height)
+        draw.Draw(img, rect, &image.Uniform{rgb}, image.Point{}, draw.Src)
     }
-    return img, nil
+    return img
 }
 
-// ExportPalettePNG saves the palette visualization as a PNG file
-func ExportPalettePNG(hexCodes []string, width int, height int, filename string) error {
-    img, err := VisualizePalette(hexCodes, width, height)
-    if err != nil {
-        return err
-    }
+// ExportPalettePNG exports the palette image as a PNG file
+func ExportPalettePNG(palette []string, size int, filename string) error {
+    img := GeneratePaletteImage(palette, size)
     file, err := os.Create(filename)
     if err != nil {
         return err
@@ -38,28 +37,22 @@ func ExportPalettePNG(hexCodes []string, width int, height int, filename string)
     return png.Encode(file, img)
 }
 
-// hexToColor helper converts hex string to color.Color
-func hexToColor(hex string) (color.Color, error) {
+func hexToRGBA(hex string) (color.RGBA, error) {
+    // Accepts #RRGGBB or RRGGBB
     var r, g, b uint8
-    if len(hex) == 7 && hex[0] == '#' {
-        _, err := sscanf(hex[1:], "%02x%02x%02x", &r, &g, &b)
-        if err != nil {
-            return nil, err
-        }
-        return color.RGBA{R: r, G: g, B: b, A: 255}, nil
+    hex = trimHexPrefix(hex)
+    if len(hex) != 6 {
+        return color.RGBA{}, ErrInvalidHex
     }
-    return nil, ErrInvalidHex
+    _, err := fmt.Sscanf(hex, "%02x%02x%02x", &r, &g, &b)
+    return color.RGBA{r, g, b, 255}, err
 }
 
-var ErrInvalidHex = os.ErrInvalid
-
-// sscanf is a helper to scan hex values since fmt.Sscanf doesn't return values
-func sscanf(str, fmt string, a ...interface{}) (int, error) {
-    return fmtSscanf(str, fmt, a...)
+func trimHexPrefix(s string) string {
+    if len(s) > 0 && s[0] == '#' {
+        return s[1:]
+    }
+    return s
 }
 
-// fmtSscanf delegates to fmt.Sscanf, keeping code readable
-import "fmt"
-func fmtSscanf(str, fmt string, a ...interface{}) (int, error) {
-    return fmt.Sscanf(str, fmt, a...)
-}
+var ErrInvalidHex = fmt.Errorf("invalid hex color code")
