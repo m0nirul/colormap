@@ -1,28 +1,43 @@
 # colormap
 
-colormap is a Go utility to visualize and compare color palettes from hex codes. Preview your color combinations and export visualizations as PNG images in your browser.
+A simple Go utility to visualize and compare color palettes from hex codes.
+
+## Features
+- Input hex codes
+- Generate palette preview
+- Export visualization as PNG
 
 ## Installation
 
-1. Install Go (https://golang.org/dl/)
-2. Clone this repository:
-
-	git clone https://github.com/yourusername/colormap.git
-	cd colormap
-3. Install dependencies:
-
-	go mod tidy
+```sh
+git clone https://github.com/yourusername/colormap.git
+cd colormap
+go build
+```
 
 ## Usage
 
-Start the web application:
+Execute with hex color codes as arguments:
 
-	go run main.go
+```sh
+./colormap #FF5733 #33FF57 #3357FF
+```
+This will display a preview window of the provided colors. You can export the visualization as a PNG by running:
 
-Then visit `http://localhost:8080` in your browser.
+```sh
+./colormap --export=palette.png #FF5733 #33FF57 #3357FF
+```
 
-Paste your hex codes (e.g., #FF5733 #2980B9 #F1C40F), preview the palette, and export it as PNG.
+## Example
 
----
+Sample command to preview and export a palette:
 
-For more details, see comments in the source files.
+```sh
+./colormap --export colors.png #1abc9c #2ecc71 #e74c3c #f39c12
+```
+
+The resulting `colors.png` file will contain a visualization of the given colors.
+
+## License
+
+MIT
