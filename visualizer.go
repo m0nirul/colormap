@@ -1,58 +1,81 @@
-package colormap
+package main
 
 import (
-    "image"
-    "image/color"
-    "image/draw"
-    "image/png"
-    "os"
+	"image"
+	"image/color"
+	"image/png"
+	"os"
 )
 
-// GeneratePaletteImage creates an image representation of the color palette
-func GeneratePaletteImage(palette []string, size int) image.Image {
-    l := len(palette)
-    width := size * l
-    height := size
-    img := image.NewRGBA(image.Rect(0, 0, width, height))
+// VisualizePalette creates an image preview for a slice of colors.
+func VisualizePalette(hexColors []string, width int, height int) (image.Image, error) {
+	if len(hexColors) == 0 {
+		return nil, nil // No colors provided, nothing to visualize
+	}
 
-    for i, hex := range palette {
-        rgb, err := hexToRGBA(hex)
-        if err != nil {
-            rgb = color.RGBA{200, 200, 200, 255} // fallback color
-        }
-        rect := image.Rect(i*size, 0, (i+1)*size, height)
-        draw.Draw(img, rect, &image.Uniform{rgb}, image.Point{}, draw.Src)
-    }
-    return img
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	cellWidth := width / len(hexColors)
+
+	for i, hex := range hexColors {
+		c, err := hexToColor(hex)
+		if err != nil {
+			return nil, err // Failed to parse color, return detailed error
+		}
+		fillRect(img, i*cellWidth, 0, cellWidth, height, c)
+	}
+
+	return img, nil
 }
 
-// ExportPalettePNG exports the palette image as a PNG file
-func ExportPalettePNG(palette []string, size int, filename string) error {
-    img := GeneratePaletteImage(palette, size)
-    file, err := os.Create(filename)
-    if err != nil {
-        return err
-    }
-    defer file.Close()
-    return png.Encode(file, img)
+// ExportPalettePNG saves a palette visualization to a PNG file.
+func ExportPalettePNG(filename string, img image.Image) error {
+	file, err := os.Create(filename)
+	if err != nil {
+		return err // Couldn't create file
+	}
+	defer file.Close()
+
+	if err := png.Encode(file, img); err != nil {
+		return err // Encoding to PNG failed
+	}
+
+	return nil
 }
 
-func hexToRGBA(hex string) (color.RGBA, error) {
-    // Accepts #RRGGBB or RRGGBB
-    var r, g, b uint8
-    hex = trimHexPrefix(hex)
-    if len(hex) != 6 {
-        return color.RGBA{}, ErrInvalidHex
-    }
-    _, err := fmt.Sscanf(hex, "%02x%02x%02x", &r, &g, &b)
-    return color.RGBA{r, g, b, 255}, err
+// fillRect fills a rectangle area in an image with a color.
+func fillRect(img *image.RGBA, x, y, w, h int, col color.Color) {
+	for i := 0; i < w; i++ {
+		for j := 0; j < h; j++ {
+			img.Set(x+i, y+j, col)
+		}
+	}
 }
 
-func trimHexPrefix(s string) string {
-    if len(s) > 0 && s[0] == '#' {
-        return s[1:]
-    }
-    return s
+// hexToColor converts hex color string to color.Color
+func hexToColor(hex string) (color.Color, error) {
+	if len(hex) == 7 && hex[0] == '#' {
+		var r, g, b uint8
+		_, err := sscanf(hex, "#%02x%02x%02x", &r, &g, &b)
+		if err != nil {
+			return nil, err
+		}
+		return color.RGBA{r, g, b, 255}, nil
+	}
+	return nil, &HexParseError{hex}
 }
 
-var ErrInvalidHex = fmt.Errorf("invalid hex color code")
+// HexParseError is returned when a hex string cannot be parsed.
+type HexParseError struct {
+	Hex string
+}
+
+func (e *HexParseError) Error() string {
+	return "invalid hex color: " + e.Hex
+}
+
+// sscanf is a helper for format scanning. This implementation uses fmt.Sscanf.
+import "fmt"
+
+func sscanf(str, format string, a ...interface{}) (int, error) {
+	return fmt.Sscanf(str, format, a...)
+}
